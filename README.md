@@ -30,11 +30,33 @@ The website focuses on:
 ## 🛠️ Technology
 
 * **Language:** TypeScript
-* **Package Manager:** pnpm
-* **Build System:** TypeScript / pnpm workspace
-* **Platform:** Replit
-* **Code Formatting:** Prettier
-* **Integrations:** Replit Connectors SDK
+* **Framework:** React + Vite, Tailwind CSS v4
+* **Motion:** Framer Motion, Lenis smooth scroll
+* **Type:** Archivo (variable width and weight, self-hosted)
+* **Package Manager:** pnpm workspace
+* **Hosting:** Vercel
+
+## 🚀 Deploying on Vercel
+
+1. In Vercel, choose **Add New → Project** and import this repository.
+2. Leave **Root Directory** as the repository root. Build settings come from `vercel.json`, so there is nothing else to fill in.
+3. Deploy. Add `lil92230.com` under **Settings → Domains** to serve it on the live domain.
+
+`vercel.json` installs with pnpm 10, builds only the site (`artifacts/lil9`) and serves `artifacts/lil9/dist/public`.
+
+## ✏️ Updating the site
+
+All copy, links, videos and records live in [`artifacts/lil9/src/content.ts`](artifacts/lil9/src/content.ts).
+
+* **New song:** change `LATEST` (YouTube video id, title, featured artist, year). The hero button, the "New single" section, the video list and the floating player all update from it.
+* **New release:** add an entry to `CHAPTERS` with its cover in `artifacts/lil9/src/assets/` and the colour the page should turn when it is on screen.
+
+## 💻 Running locally
+
+```bash
+pnpm install
+pnpm --filter @workspace/lil9 run dev
+```
 
 ## 🌐 Live Website
 

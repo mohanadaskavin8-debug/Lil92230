@@ -1,119 +1,174 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;700&display=swap');
+@import '@fontsource-variable/archivo/wdth.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Lil 9 — design tokens
+  ---------------------
+  night   #000000  photo surfaces, the hero, the memorial
+  plate   #EEF0F2  cool white of an Ontario plate: text on dark, the story page
+  signal  #FF3C00  the jersey red-orange from Rookie Of The Year; flood colour
+  brick   #8D8AA0  the lavender brick behind him in the hero photo; quiet text
+  Records carry their own colours (see content.ts).
+
+  One family, Archivo, with its width axis doing the talking:
+  condensed black for headlines, expanded black for numbers, normal for reading.
+*/
+
 @theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+  --color-night: #000000;
+  --color-plate: #eef0f2;
+  --color-signal: #ff3c00;
+  --color-brick: #8d8aa0;
 
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-card-border: hsl(var(--card-border));
+  --color-background: var(--color-night);
+  --color-foreground: var(--color-plate);
+  --color-border: rgb(238 240 242 / 0.16);
 
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-popover-border: hsl(var(--popover-border));
+  /* kept for the shadcn primitives that remain in components/ui */
+  --color-card: #000000;
+  --color-card-foreground: #eef0f2;
+  --color-popover: #000000;
+  --color-popover-foreground: #eef0f2;
+  --color-primary: #eef0f2;
+  --color-primary-foreground: #000000;
+  --color-secondary: #1a1a1a;
+  --color-secondary-foreground: #eef0f2;
+  --color-muted: #1a1a1a;
+  --color-muted-foreground: #8d8aa0;
+  --color-accent: #ff3c00;
+  --color-accent-foreground: #000000;
+  --color-destructive: #ff3c00;
+  --color-destructive-foreground: #000000;
+  --color-input: rgb(238 240 242 / 0.16);
+  --color-ring: #ff3c00;
 
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
+  --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
 
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
 
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-
-  --font-sans: var(--app-font-sans);
-  --font-display: var(--app-font-display);
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
-
-:root, .dark {
-  --background: 0 0% 3%;
-  --foreground: 0 0% 98%;
-  --border: 0 0% 15%;
-  
-  --card: 0 0% 5%;
-  --card-foreground: 0 0% 98%;
-  --card-border: 0 0% 12%;
-  
-  --popover: 0 0% 5%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 0 0% 12%;
-  
-  --primary: 0 0% 98%;
-  --primary-foreground: 0 0% 3%;
-  
-  --secondary: 0 0% 12%;
-  --secondary-foreground: 0 0% 98%;
-  
-  --muted: 0 0% 15%;
-  --muted-foreground: 0 0% 65%;
-  
-  /* Toxic Green Accent */
-  --accent: 142 71% 45%; 
-  --accent-foreground: 0 0% 0%;
-  
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 98%;
-  
-  --input: 0 0% 15%;
-  --ring: 142 71% 45%;
-
-  --app-font-sans: 'Inter', sans-serif;
-  --app-font-display: 'Anton', sans-serif;
-  --radius: 0rem;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
-
   html {
-    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground overflow-x-hidden selection:bg-accent selection:text-black;
+    @apply bg-night text-plate font-sans antialiased;
+    font-stretch: 100%;
+    font-weight: 400;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: #000;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  img {
+    -webkit-user-drag: none;
   }
 }
 
-@layer utilities {
-  .text-stroke {
-    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
-    color: transparent;
-  }
-  .text-stroke-accent {
-    -webkit-text-stroke: 1px hsl(var(--accent));
-    color: transparent;
-  }
+/* Headlines: condensed black, tight. */
+@utility type-cond {
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.84;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
 }
 
-.noise-overlay {
+/* Numbers and the wordmark: expanded black. */
+@utility type-wide {
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small UI text: medium weight, a touch condensed, sentence case. */
+@utility type-ui {
+  font-stretch: 88%;
+  font-weight: 560;
+  letter-spacing: 0.005em;
+}
+
+/* Outlined numerals. Set --outline to change the stroke colour. */
+@utility text-outline {
+  -webkit-text-stroke: 0.016em var(--outline, #eef0f2);
+  color: transparent;
+}
+
+@utility gutter {
+  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+/* Lenis smooth scroll */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* Film grain over everything; the photos are phone shots at night. */
+.grain {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
   pointer-events: none;
-  z-index: 50;
-  opacity: 0.04;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  z-index: 60;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(6) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-4%, 3%); }
+  40% { transform: translate(3%, -5%); }
+  60% { transform: translate(-6%, -2%); }
+  80% { transform: translate(5%, 4%); }
+  100% { transform: translate(-2%, 6%); }
+}
+
+/* Equaliser bars in the floating player */
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq 0.9s var(--ease-in-out-quart) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain,
+  .eq-bar {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }

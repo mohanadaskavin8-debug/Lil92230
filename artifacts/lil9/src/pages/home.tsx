@@ -1,36 +1,70 @@
-import { useState } from 'react';
-import LoadingScreen from '@/components/loading-screen';
-import Navbar from '@/components/navbar';
-import Hero from '@/components/hero';
-import Videos from '@/components/videos';
-import Music from '@/components/music';
-import Story from '@/components/story';
-import Timeline from '@/components/timeline';
-import Footer from '@/components/footer';
+import { useEffect, useState } from 'react';
+import { Intro } from '@/components/site/intro';
+import { Nav } from '@/components/site/nav';
+import { Hero } from '@/components/site/hero';
+import { Latest } from '@/components/site/latest';
+import { Videos } from '@/components/site/videos';
+import { Run } from '@/components/site/run';
+import { Story } from '@/components/site/story';
+import { Memorial } from '@/components/site/memorial';
+import { Footer } from '@/components/site/footer';
+import { NowPlaying } from '@/components/site/now-playing';
+import { Cursor } from '@/components/site/cursor';
+import { startSmoothScroll, stopSmoothScroll } from '@/lib/scroll';
+
+const INTRO_KEY = 'lil9:intro-seen';
+
+function shouldPlayIntro() {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (window.location.hash) return false;
+  try {
+    return sessionStorage.getItem(INTRO_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
 
 export default function Home() {
-  const [loading, setLoading] = useState(true);
+  const [intro] = useState(shouldPlayIntro);
+  const [ready, setReady] = useState(!intro);
+
+  useEffect(() => {
+    startSmoothScroll();
+    return stopSmoothScroll;
+  }, []);
+
+  const finishIntro = () => {
+    try {
+      sessionStorage.setItem(INTRO_KEY, '1');
+    } catch {
+      /* private mode: the intro just plays again next time */
+    }
+    setReady(true);
+  };
 
   return (
-    <div className="min-h-screen bg-black text-foreground relative selection:bg-accent selection:text-black">
-      {/* Cinematic noise overlay applied globally */}
-      <div className="noise-overlay" />
-
-      {loading && <LoadingScreen onComplete={() => setLoading(false)} />}
-      
-      {/* We keep the rest mounted but maybe visually hidden or delayed if preferred. 
-          For smooth experience, they mount immediately but intro animates them or user waits for loading screen to clear. */}
-      <div className={loading ? "opacity-0" : "opacity-100 transition-opacity duration-1000"}>
-        <Navbar />
-        <main>
-          <Hero />
-          <Videos />
-          <Music />
-          <Story />
-          <Timeline />
-        </main>
-        <Footer />
-      </div>
-    </div>
+    <>
+      <a
+        href="#latest"
+        className="type-ui fixed left-4 top-4 z-[100] -translate-y-24 rounded-full bg-plate px-4 py-2 text-sm text-black focus:translate-y-0"
+      >
+        Skip to the new single
+      </a>
+      {intro && !ready && <Intro onDone={finishIntro} />}
+      <Nav ready={ready} />
+      <main>
+        <Hero ready={ready} />
+        <Latest />
+        <Videos />
+        <Run />
+        <Story />
+        <Memorial />
+      </main>
+      <Footer />
+      <NowPlaying />
+      <Cursor />
+      <div className="grain" aria-hidden />
+    </>
   );
 }
