@@ -16,8 +16,8 @@ export function NowPlaying() {
     setPastHero(hero ? y > hero.offsetHeight - window.innerHeight * 0.5 : y > 1200);
   });
 
-  // Step aside for sections with their own controls along the bottom edge
-  // (the music years, the memorial) and once the footer is on screen.
+  // Step aside where it would repeat or cover other controls (the new single
+  // section, the music years, the memorial) and once the footer is on screen.
   useEffect(() => {
     const visible = new Set<Element>();
     const io = new IntersectionObserver(

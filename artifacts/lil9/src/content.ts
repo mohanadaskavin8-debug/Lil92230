@@ -28,7 +28,7 @@ export type Video = {
 
 export const LATEST = {
   youtubeId: '4DTz20aEej0',
-  title: 'New Single',
+  title: 'Dat Button / Way Back When',
   feat: undefined as string | undefined,
   year: 2026,
 };
@@ -37,7 +37,7 @@ export const LATEST_VIDEO: Video = {
   id: LATEST.youtubeId,
   title: LATEST.title,
   feat: LATEST.feat,
-  note: 'New video',
+  note: 'New music video',
 };
 
 export const VIDEOS: Video[] = [
@@ -127,7 +127,7 @@ export const CHAPTERS: Chapter[] = [
     title: 'First Day Out',
     kind: 'Singles',
     blurb:
-      "Back and hungrier than ever. First Day Out / Bitch I'm Back lands with an official video, followed by the new single.",
+      "Back and hungrier than ever. First Day Out / Bitch I'm Back lands with an official video, then Dat Button / Way Back When.",
     tracks: ["First Day Out / Bitch I'm Back", LATEST.title],
     image: lil9Maybach,
     imageAlt: 'Lil 9 standing in front of a Maybach',

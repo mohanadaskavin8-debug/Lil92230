@@ -23,6 +23,7 @@ export function Latest() {
     <section
       id="latest"
       data-tone="light"
+      data-hide-player
       className="gutter relative bg-signal pb-24 pt-28 text-black md:pb-36 md:pt-40"
       aria-labelledby="latest-title"
     >
@@ -32,8 +33,8 @@ export function Latest() {
       </div>
 
       <Lines
-        lines={toLines(LATEST.title)}
-        className="type-cond mt-6 text-[clamp(4.5rem,17vw,17rem)] md:mt-8"
+        lines={toLines(LATEST.title, 14)}
+        className="type-cond mt-6 text-[clamp(3.4rem,14.5vw,15rem)] md:mt-8"
         stagger={0.1}
       />
       <span id="latest-title" className="sr-only">
