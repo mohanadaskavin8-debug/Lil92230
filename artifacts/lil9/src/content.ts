@@ -7,8 +7,8 @@ import memorialGremz from '@/assets/memorial-gremz.webp';
 
 /* ------------------------------------------------------------------ */
 /*  Everything the site says lives here. To change the latest song,   */
-/*  edit LATEST below: the hero, the "New single" section, the video  */
-/*  list and the floating player all read from it.                    */
+/*  edit LATEST below: the hero, the video section and the music list */
+/*  all read from it.                                                 */
 /* ------------------------------------------------------------------ */
 
 export const LINKS = {
@@ -55,13 +55,29 @@ export const VIDEOS: Video[] = [
   },
 ];
 
+export const SOCIALS = [
+  { name: 'Spotify', handle: 'Lil 9', href: LINKS.spotify },
+  { name: 'Apple Music', handle: 'Lil 9', href: LINKS.apple },
+  { name: 'Instagram', handle: '@lil9_2230', href: LINKS.instagram },
+  { name: 'YouTube', handle: '@2230World', href: LINKS.youtube },
+] as const;
+
+/** Splits a title into display lines: at " / " when it has one, else in two. */
+export function titleLines(title: string): string[] {
+  const parts = title.split(' / ');
+  if (parts.length > 1) return parts.map((p, i) => (i < parts.length - 1 ? `${p} /` : p));
+  const words = title.split(' ');
+  if (words.length < 3) return [title];
+  const half = Math.ceil(words.length / 2);
+  return [words.slice(0, half).join(' '), words.slice(half).join(' ')];
+}
+
 export const youtubeThumb = (
   id: string,
   quality: 'maxresdefault' | 'hqdefault' = 'maxresdefault',
 ) => `https://i.ytimg.com/vi/${id}/${quality}.jpg`;
 
-/* Each record owns a colour. The chapter backgrounds in "The run" fade
-   between them as you scroll. `ink` is the text colour on that surface. */
+/* The timeline, one stop per year. */
 export type Chapter = {
   year: string;
   title: string;
@@ -70,9 +86,8 @@ export type Chapter = {
   tracks: string[];
   image: string;
   imageAlt: string;
-  square: boolean;
-  bg: string;
-  ink: string;
+  /** object-position for the square crop */
+  focus: string;
 };
 
 export const CHAPTERS: Chapter[] = [
@@ -85,9 +100,7 @@ export const CHAPTERS: Chapter[] = [
     tracks: ['Flu (feat. Libb)', 'Dark', 'Blitz', '22 Or The 30 (feat. Libb)'],
     image: lil9Duo,
     imageAlt: 'Lil 9 and a friend, shot on flash',
-    square: false,
-    bg: '#000000',
-    ink: '#EEF0F2',
+    focus: '50% 30%',
   },
   {
     year: '2024',
@@ -98,9 +111,7 @@ export const CHAPTERS: Chapter[] = [
     tracks: ['Rookie Of The Year (R.O.T.Y)', 'Slip Up (feat. Libb)'],
     image: coverRoty,
     imageAlt: 'Rookie Of The Year cover: a dunk in a red-and-white number 9 jersey',
-    square: true,
-    bg: '#C9281A',
-    ink: '#EEF0F2',
+    focus: '50% 50%',
   },
   {
     year: '2025',
@@ -118,9 +129,7 @@ export const CHAPTERS: Chapter[] = [
     ],
     image: coverFreeTheMen,
     imageAlt: 'Free The Men cover in neon green',
-    square: true,
-    bg: '#7CFF3A',
-    ink: '#000000',
+    focus: '50% 50%',
   },
   {
     year: '2026',
@@ -131,9 +140,7 @@ export const CHAPTERS: Chapter[] = [
     tracks: ["First Day Out / Bitch I'm Back", LATEST.title],
     image: lil9Maybach,
     imageAlt: 'Lil 9 standing in front of a Maybach',
-    square: false,
-    bg: '#FF3C00',
-    ink: '#000000',
+    focus: '50% 30%',
   },
 ];
 
@@ -142,10 +149,33 @@ export const STORY = [
   'At the heart of everything he makes is loss. Lil 9 raps to keep the memory of his day one brothers alive: the friends he came up with, gone far too soon. Every record is a piece of them, a way to carry their names forward and turn grief into something that lasts.',
 ];
 
-export const STATS = [
-  { value: 1, suffix: 'M+', label: 'streams' },
-  { value: 6890, suffix: '', label: 'monthly listeners on Spotify' },
-  { value: 5, suffix: '+', label: 'years making music' },
+export const FACTS = [
+  { label: 'Based in', value: 'Nonquon, Oshawa' },
+  { label: 'Debut album', value: 'Rookie Of The Year, 2024' },
+  { label: 'Streams', value: '1M+' },
+  { label: 'Making music', value: '5+ years' },
+];
+
+/* The music list. A release with a video opens the player; the rest open
+   Lil 9 on Spotify. `image` is cover art, shown on hover. */
+export type Release = {
+  title: string;
+  feat?: string;
+  year: string;
+  kind: string;
+  image?: string;
+  video?: Video;
+};
+
+export const RELEASES: Release[] = [
+  { title: LATEST.title, feat: LATEST.feat, year: String(LATEST.year), kind: 'Single', video: LATEST_VIDEO },
+  { title: "First Day Out / Bitch I'm Back", year: '2026', kind: 'Single', video: VIDEOS[1] },
+  { title: 'Free The Men', year: '2025', kind: 'EP, 6 tracks', image: coverFreeTheMen },
+  { title: 'Rookie Of The Year', year: '2024', kind: 'Debut album', image: coverRoty },
+  { title: '22 Or The 30', feat: 'Libb', year: '2023', kind: 'Single', video: VIDEOS[2] },
+  { title: 'Flu', feat: 'Libb', year: '2023', kind: 'Single' },
+  { title: 'Dark', year: '2023', kind: 'Single' },
+  { title: 'Blitz', year: '2023', kind: 'Single' },
 ];
 
 export const MEMORIAL = [

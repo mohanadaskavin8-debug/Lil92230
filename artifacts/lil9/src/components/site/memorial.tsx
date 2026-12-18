@@ -1,111 +1,63 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { motion, useReducedMotion, useTransform } from 'framer-motion';
-import { MEMORIAL } from '@/content';
+import { MEMORIAL, STORY } from '@/content';
 import { useProgress } from '@/hooks/use-progress';
 
-/**
- * In loving memory. "2230" reads as one number, then splits into 22 and 30
- * and each half settles over the brother it belongs to.
- */
-export function Memorial() {
+type Person = (typeof MEMORIAL)[number];
+
+/** Their number opens from narrow and light to wide and heavy as it comes up the screen. */
+function Portrait({ person, className }: { person: Person; className: string }) {
   const reduce = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const numberRef = useRef<HTMLSpanElement>(null);
-  const [offset, setOffset] = useState(0);
-
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    const num = numberRef.current;
-    if (!grid || !num) return;
-    const update = () => {
-      const styles = getComputedStyle(grid);
-      const gap = parseFloat(styles.columnGap) || 0;
-      const col = (grid.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight) - gap) / 2;
-      setOffset(col / 2 + gap / 2 - num.offsetWidth / 2);
-    };
-    update();
-    // Watch the numeral too: its width changes when the web font arrives.
-    const ro = new ResizeObserver(update);
-    ro.observe(grid);
-    ro.observe(num);
-    return () => ro.disconnect();
-  }, []);
-
-  const scrollYProgress = useProgress(sectionRef, ['start start', 'end end']);
-  const split = useTransform(scrollYProgress, [0.04, 0.38], [0, 1]);
-  const leftX = useTransform(split, (s) => (reduce ? 0 : (1 - s) * offset));
-  const rightX = useTransform(split, (s) => (reduce ? 0 : -(1 - s) * offset));
-  const photo = useTransform(scrollYProgress, [0.22, 0.6], [100, 0]);
-  const photoClip = useTransform(photo, (v) => (reduce ? 'none' : `inset(${v}% 0% 0% 0%)`));
-  const captionOpacity = useTransform(scrollYProgress, [0.5, 0.72], [reduce ? 1 : 0, 1]);
-  const captionY = useTransform(scrollYProgress, [0.5, 0.72], [reduce ? 0 : 24, 0]);
+  const ref = useRef<HTMLElement>(null);
+  const progress = useProgress(ref, ['start end', 'start 35%']);
+  const settings = useTransform(progress, (p) => `'wdth' ${(62 + 63 * p).toFixed(1)}`);
+  const weight = useTransform(progress, (p) => Math.round(200 + 660 * p));
 
   return (
-    <section
-      ref={sectionRef}
-      id="memory"
-      data-tone="dark"
-      data-hide-player
-      className="relative bg-night text-plate"
-      aria-labelledby="memory-title"
-    >
-      <div className={reduce ? '' : 'h-[230vh]'}>
-        <div
-          className={`flex flex-col justify-center overflow-hidden py-24 ${
-            reduce ? '' : 'sticky top-0 h-[100svh] py-0'
-          }`}
-        >
-          <h2 id="memory-title" className="type-ui text-center text-sm text-brick md:text-base">
-            In loving memory
-          </h2>
-
-          <div ref={gridRef} className="gutter mt-5 grid grid-cols-2 gap-x-4 md:mt-6 md:gap-x-10">
-            {MEMORIAL.map((person, i) => (
-              <figure key={person.number} className="flex min-w-0 flex-col items-center">
-                <motion.span
-                  ref={i === 0 ? numberRef : undefined}
-                  aria-hidden
-                  className="type-wide text-outline block text-[min(19vw,21svh)]"
-                  style={{ x: i === 0 ? leftX : rightX }}
-                >
-                  {person.number}
-                </motion.span>
-                <motion.div
-                  className="mt-4 aspect-[4/5] w-full max-w-[min(100%,38svh)] overflow-hidden bg-[#0c0c0c] md:mt-6"
-                  style={{ clipPath: photoClip }}
-                >
-                  <img
-                    src={person.photo}
-                    alt={person.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-full object-cover object-top grayscale"
-                  />
-                </motion.div>
-                <motion.figcaption
-                  className="mt-4 text-center md:mt-5"
-                  style={{ opacity: captionOpacity, y: captionY }}
-                >
-                  <span className="type-cond block text-[clamp(1.25rem,2.6vw,2.4rem)] normal-case">
-                    {person.name}
-                  </span>
-                  <span className="type-ui mt-1 block text-xs text-brick md:text-sm">
-                    {person.born} to {person.passed}
-                  </span>
-                </motion.figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
+    <figure ref={ref} className={className}>
+      <motion.p
+        className="display tabular text-[clamp(5.5rem,13vw,13rem)] leading-[0.8] text-plate"
+        style={reduce ? { fontVariationSettings: "'wdth' 125", fontWeight: 860 } : { fontVariationSettings: settings, fontWeight: weight }}
+        aria-hidden="true"
+      >
+        {person.number}
+      </motion.p>
+      <div className="relative mt-6 aspect-[4/5] overflow-hidden bg-panel">
+        <img
+          src={person.photo}
+          alt={`${person.name}`}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-[50%_25%] grayscale"
+        />
       </div>
+      <figcaption className="mt-5">
+        <span className="block text-lead font-semibold">{person.name}</span>
+        <span className="tabular mt-1 block text-meta text-pale">
+          {person.born} to {person.passed}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
-      <div className="gutter pb-28 pt-6 text-center md:pb-40">
-        <p className="mx-auto max-w-[36ch] text-xl leading-snug text-plate/85 md:text-3xl">
-          Gone but never forgotten. Every track carries their names. This is for the brothers who
-          started it all.
+export function Memorial() {
+  return (
+    <section id="memory" aria-labelledby="memory-title" className="relative bg-night px-[var(--pad)] py-28 md:py-40">
+      <div className="mx-auto grid max-w-[1680px] gap-x-10 gap-y-14 lg:grid-cols-12">
+        <h2 id="memory-title" className="display wd text-[clamp(2.25rem,4vw,4rem)] font-[720] [--wd:70] lg:col-span-3 lg:pt-2">
+          In loving memory
+        </h2>
+        <p className="max-w-[36ch] text-[clamp(1.35rem,2.2vw,2.1rem)] font-[420] leading-[1.3] text-plate/85 lg:col-span-9">
+          {STORY[1]}
         </p>
-        <p className="type-cond mt-10 text-[clamp(2.2rem,6vw,5.5rem)]">
+
+        <div className="grid grid-cols-12 gap-x-4 gap-y-16 md:gap-x-8 lg:col-span-12 lg:mt-6">
+          <Portrait person={MEMORIAL[0]} className="col-span-12 sm:col-span-6 lg:col-span-4 lg:col-start-3" />
+          <Portrait person={MEMORIAL[1]} className="col-span-12 sm:col-span-6 sm:mt-32 lg:col-span-4 lg:col-start-8" />
+        </div>
+
+        <p className="display wd text-[clamp(2rem,5vw,5rem)] font-[760] [--wd:100] lg:col-span-12 lg:mt-10">
           Long live JoJo.
           <br />
           Long live Gremz.

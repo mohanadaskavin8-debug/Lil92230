@@ -2,16 +2,25 @@ import { Link } from 'wouter';
 
 export default function NotFound() {
   return (
-    <main className="gutter flex min-h-[100svh] flex-col justify-between bg-signal py-8 text-black">
-      <Link href="/" className="type-cond text-[1.9rem] leading-none">
+    <main className="flex min-h-[100svh] flex-col justify-between bg-night px-[var(--pad)] py-6 text-plate">
+      <Link
+        href="/"
+        className="display text-[24px] leading-[0.8]"
+        style={{ fontVariationSettings: "'wdth' 125", fontWeight: 860 }}
+      >
         Lil 9
       </Link>
       <div>
-        <p className="type-wide text-[clamp(7rem,30vw,26rem)]">404</p>
-        <h1 className="type-cond mt-4 text-[clamp(2.5rem,7vw,6rem)]">This page doesn't exist</h1>
+        <p
+          className="display tabular text-[clamp(7rem,30vw,26rem)] leading-[0.8]"
+          style={{ fontVariationSettings: "'wdth' 125", fontWeight: 860 }}
+        >
+          404
+        </p>
+        <h1 className="mt-6 text-lead font-semibold">This page doesn't exist.</h1>
         <Link
           href="/"
-          className="type-ui mt-8 inline-block rounded-full bg-black px-6 py-4 text-plate transition-colors hover:bg-plate hover:text-black"
+          className="mt-8 inline-flex h-12 items-center bg-plate px-5 text-meta font-semibold text-night transition-colors hover:bg-white"
         >
           Go to the homepage
         </Link>

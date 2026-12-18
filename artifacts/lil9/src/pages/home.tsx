@@ -1,16 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Intro } from '@/components/site/intro';
 import { Nav } from '@/components/site/nav';
 import { Hero } from '@/components/site/hero';
-import { Latest } from '@/components/site/latest';
-import { Videos } from '@/components/site/videos';
-import { Run } from '@/components/site/run';
+import { Film } from '@/components/site/film';
 import { Story } from '@/components/site/story';
+import { Timeline } from '@/components/site/timeline';
+import { Releases } from '@/components/site/releases';
 import { Memorial } from '@/components/site/memorial';
-import { Footer } from '@/components/site/footer';
-import { NowPlaying } from '@/components/site/now-playing';
-import { Cursor } from '@/components/site/cursor';
-import { startSmoothScroll, stopSmoothScroll } from '@/lib/scroll';
+import { Booking, Footer } from '@/components/site/booking';
+import { lockScroll, startSmoothScroll, stopSmoothScroll } from '@/lib/scroll';
 
 const INTRO_KEY = 'lil9:intro-seen';
 
@@ -34,37 +32,46 @@ export default function Home() {
     return stopSmoothScroll;
   }, []);
 
+  // Hold the page at the top while the intro plays.
+  useLayoutEffect(() => {
+    if (!intro) return;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    lockScroll(true);
+    return () => lockScroll(false);
+  }, [intro]);
+
   const finishIntro = () => {
     try {
       sessionStorage.setItem(INTRO_KEY, '1');
     } catch {
       /* private mode: the intro just plays again next time */
     }
+    lockScroll(false);
     setReady(true);
   };
 
   return (
     <>
       <a
-        href="#latest"
-        className="type-ui fixed left-4 top-4 z-[100] -translate-y-24 rounded-full bg-plate px-4 py-2 text-sm text-black focus:translate-y-0"
+        href="#video"
+        className="sr-only z-[110] bg-plate px-4 py-2 text-meta font-semibold text-night focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
-        Skip to the new single
+        Skip to the new video
       </a>
       {intro && !ready && <Intro onDone={finishIntro} />}
+      <div className="grain" aria-hidden="true" />
       <Nav ready={ready} />
       <main>
         <Hero ready={ready} />
-        <Latest />
-        <Videos />
-        <Run />
+        <Film />
         <Story />
+        <Timeline />
+        <Releases />
         <Memorial />
+        <Booking />
       </main>
       <Footer />
-      <NowPlaying />
-      <Cursor />
-      <div className="grain" aria-hidden />
     </>
   );
 }

@@ -1,206 +1,108 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
+import { useRef } from 'react';
+import { motion, useReducedMotion, useTransform } from 'framer-motion';
 import { Play } from 'lucide-react';
-import wall from '@/assets/lil9-wall.webp';
-import { NINE_BOUNDS, NINE_PATH, NINE_ZOOM_POINT } from '@/lib/nine';
-import { LATEST, LATEST_VIDEO } from '@/content';
-import { usePlayVideo } from './video-player';
+import heroPhoto from '@/assets/lil9-wall.webp';
+import { LATEST, LINKS, titleLines } from '@/content';
 import { useProgress } from '@/hooks/use-progress';
+import { Widen } from '@/components/site/widen';
+import { playLatest } from '@/components/site/film';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
-const MAX_ZOOM = 60;
-// A rectangle far bigger than the screen, with the 9 cut out of it (even-odd fill).
-const MASK_PATH = `M-40000 -40000H40000V40000H-40000Z${NINE_PATH}`;
-
-type Layout = { w: number; h: number; k: number; ax: number; ay: number };
-
-function measure(w: number, h: number): Layout {
-  const gw = NINE_BOUNDS.x1 - NINE_BOUNDS.x0;
-  const gh = NINE_BOUNDS.y1 - NINE_BOUNDS.y0;
-  // Size the 9 to the screen: tall on desktop, width-limited on phones.
-  const k = Math.min((h * 0.58) / gh, (w * 0.72) / gw);
-  const cx = w / 2;
-  const cy = h * 0.56;
-  const xc = NINE_BOUNDS.x0 + gw / 2;
-  const yc = NINE_BOUNDS.y0 + gh / 2;
-  // Screen position of the zoom point at scale 1.
-  const ax = cx + (NINE_ZOOM_POINT.x - xc) * k;
-  const ay = cy - (NINE_ZOOM_POINT.y - yc) * k;
-  return { w, h, k, ax, ay };
-}
+const FEATHER =
+  'linear-gradient(to right, transparent, black 10%, black 90%, transparent), linear-gradient(to bottom, transparent, black 8%, black 88%, transparent)';
 
 export function Hero({ ready }: { ready: boolean }) {
   const reduce = useReducedMotion();
-  const play = usePlayVideo();
-  const sectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const maskRef = useRef<SVGPathElement>(null);
-  const [layout, setLayout] = useState<Layout | null>(null);
+  const section = useRef<HTMLElement>(null);
 
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const update = () => setLayout(measure(stage.clientWidth, stage.clientHeight));
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, []);
+  const progress = useProgress(section, ['start start', 'end start']);
+  const mediaScale = useTransform(progress, [0, 1], [1, 1.14]);
+  const mediaY = useTransform(progress, [0, 1], ['0%', '18%']);
+  const dim = useTransform(progress, [0, 0.9], [0, 0.85]);
+  const copyY = useTransform(progress, [0, 1], ['0%', '-40%']);
 
-  const scrollYProgress = useProgress(sectionRef, ['start start', 'end end']);
-
-  // The 9 settles in after the intro, then scroll drives the zoom.
-  const settle = useSpring(1.25, { stiffness: 60, damping: 18 });
-  useEffect(() => {
-    if (ready) settle.set(1);
-  }, [ready, settle]);
-
-  const zoom = useTransform(scrollYProgress, [0.02, 0.62], [0, 1], { clamp: true });
-
-  const apply = useCallback(() => {
-    const path = maskRef.current;
-    if (!path || !layout) return;
-    const t = reduce ? 0 : zoom.get();
-    const s = Math.exp(t * Math.log(MAX_ZOOM)) * settle.get();
-    const { k, ax, ay } = layout;
-    path.setAttribute(
-      'transform',
-      `translate(${ax} ${ay}) scale(${k * s} ${-k * s}) translate(${-NINE_ZOOM_POINT.x} ${-NINE_ZOOM_POINT.y})`,
-    );
-    path.style.visibility = t >= 0.995 ? 'hidden' : 'visible';
-  }, [layout, reduce, settle, zoom]);
-
-  useLayoutEffect(apply, [apply]);
-  useMotionValueEvent(zoom, 'change', apply);
-  useMotionValueEvent(settle, 'change', apply);
-
-  const photoScale = useTransform(zoom, [0, 1], [1.28, 1]);
-  const chromeOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
-  const chromeY = useTransform(scrollYProgress, [0, 0.1], [0, -30]);
-  const captionOpacity = useTransform(scrollYProgress, [0.58, 0.74], [0, 1]);
-  const captionY = useTransform(scrollYProgress, [0.58, 0.8], [60, 0]);
-  const shade = useTransform(scrollYProgress, [0.55, 0.85], [0, 1]);
-
-  // "LIL" sits over the 9 like the lettering on a jersey.
-  const glyphTop = layout
-    ? layout.ay - (NINE_BOUNDS.y1 - NINE_ZOOM_POINT.y) * layout.k
-    : 0;
-  const glyphWidth = layout ? (NINE_BOUNDS.x1 - NINE_BOUNDS.x0) * layout.k : 0;
+  const enter = (delay: number) => ({
+    initial: reduce ? false : { opacity: 0, y: 24 },
+    animate: ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 },
+    transition: { duration: 1, delay, ease: [0.22, 1, 0.36, 1] as const },
+  });
 
   return (
-    <section
-      ref={sectionRef}
-      id="top"
-      data-tone="dark"
-      className={reduce ? 'relative h-[100svh]' : 'relative h-[280vh]'}
-      aria-label="Lil 9"
-    >
-      <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden bg-night">
-        <motion.img
-          src={wall}
-          alt="Lil 9 against a brick wall at night, white tee, iced-out watches"
-          fetchPriority="high"
-          className="absolute inset-0 size-full object-cover object-[50%_5%]"
-          style={{ scale: photoScale }}
+    <section id="top" ref={section} className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-night">
+      <motion.div
+        className="absolute inset-0 will-change-transform"
+        style={reduce ? undefined : { scale: mediaScale, y: mediaY }}
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: ready || reduce ? 1 : 0 }}
+        transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {/* Ambient: the same photo, blurred into a field of grey. */}
+        <img
+          src={heroPhoto}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full scale-125 object-cover blur-[60px] brightness-[0.4]"
         />
-        <motion.div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10"
-          style={{ opacity: shade }}
-        />
-
-        {layout && (
-          <svg
-            aria-hidden
-            className="absolute inset-0 size-full"
-            viewBox={`0 0 ${layout.w} ${layout.h}`}
-            preserveAspectRatio="none"
+        {/* The art, feathered into it. On phones it sits under the wordmark. */}
+        <div className="absolute inset-x-0 top-[8.25rem] flex justify-center md:inset-y-0 md:left-auto md:right-[6vw] md:top-0">
+          <div
+            className="aspect-[3/4] w-[min(100vw,62svh)] md:h-full md:w-auto"
+            style={{ maskImage: FEATHER, maskComposite: 'intersect', WebkitMaskImage: FEATHER, WebkitMaskComposite: 'source-in' }}
           >
-            <path ref={maskRef} d={MASK_PATH} fill="#000" fillRule="evenodd" />
-          </svg>
-        )}
+            <img
+              src={heroPhoto}
+              alt="Lil 9 against a grey brick wall, fists raised, two iced-out watches"
+              className="h-full w-full object-cover brightness-[0.9]"
+              fetchPriority="high"
+            />
+          </div>
+        </div>
+      </motion.div>
 
-        {/* Jersey lettering + hero chrome; fades out as the zoom starts */}
-        <motion.div className="absolute inset-0" style={{ opacity: chromeOpacity, y: chromeY }}>
-          {layout && (
-            <motion.p
-              aria-hidden
-              className="type-cond absolute -translate-x-1/2 text-center text-plate"
-              style={{
-                left: layout.w / 2,
-                top: glyphTop - glyphWidth * 0.36,
-                fontSize: glyphWidth * 0.33,
-              }}
-              initial={{ opacity: 0, y: 24 }}
-              animate={ready ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 1, ease: EASE, delay: 0.15 }}
-            >
-              Lil
-            </motion.p>
-          )}
+      {/* Legibility: a low scrim where the copy sits, and a scroll-linked dim. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-night from-25% via-night/80 to-transparent md:h-[55%] md:from-0% md:via-night/60" />
+      <motion.div className="pointer-events-none absolute inset-0 bg-night" style={{ opacity: reduce ? 0 : dim }} />
 
-          <h1 className="sr-only">Lil 9, rapper from Nonquon, Oshawa</h1>
-
-          <motion.div
-            className="gutter absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 pb-6 md:pb-9"
-            initial={{ opacity: 0, y: 20 }}
-            animate={ready ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 1, ease: EASE, delay: 0.35 }}
+      <motion.div
+        className="absolute inset-x-0 bottom-0 z-10 px-[var(--pad)] pb-8 md:pb-12"
+        style={reduce ? undefined : { y: copyY }}
+      >
+        <motion.p {...enter(0.3)} className="flex items-center gap-2.5 text-meta font-medium text-pale">
+          <span className="live-dot" aria-hidden="true" />
+          New single, out now
+        </motion.p>
+        <h1 className="mt-4" aria-label={`Lil 9, ${LATEST.title}`}>
+          <Widen
+            lines={titleLines(LATEST.title)}
+            active={ready}
+            delay={0.35}
+            from={{ wdth: 62, wght: 260 }}
+            to={{ wdth: 108, wght: 820 }}
+            className="display text-[min(6rem,7.4vw,calc((100vw-2*var(--pad))/10.3))] text-plate"
+            lineClassName="leading-[0.88]"
+          />
+        </h1>
+        <motion.p {...enter(0.5)} className="mt-5 max-w-[34ch] text-body text-pale">
+          The new one from Lil 9. The official video is out now.
+        </motion.p>
+        <motion.div {...enter(0.62)} className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={playLatest}
+            className="inline-flex h-12 items-center gap-3 bg-plate pl-4 pr-5 text-meta font-semibold text-night transition-colors hover:bg-white"
           >
-            <p className="type-ui hidden max-w-[16rem] text-sm text-plate/80 sm:block">
-              Rapper from Nonquon, Oshawa.
-            </p>
-
-            <div className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 md:flex">
-              <span className="type-ui text-xs text-plate/60">Scroll</span>
-              <span className="relative block h-10 w-px overflow-hidden bg-plate/20">
-                <motion.span
-                  className="absolute inset-x-0 top-0 block h-1/2 bg-plate"
-                  animate={reduce ? undefined : { y: ['-100%', '200%'] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-                />
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => play(LATEST_VIDEO)}
-              className="group type-ui ml-auto flex items-center gap-3 rounded-full bg-plate py-2 pl-2 pr-5 text-sm text-black transition-colors hover:bg-signal"
-            >
-              <span className="grid size-9 place-items-center rounded-full bg-black text-plate transition-transform duration-500 group-hover:scale-110">
-                <Play className="ml-0.5 size-3.5 fill-current" />
-              </span>
-              <span className="text-left leading-tight">
-                <span className="block text-xs text-black/60">New single</span>
-                <span className="block">{LATEST.title}</span>
-              </span>
-            </button>
-          </motion.div>
+            <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+            Watch the video
+          </button>
+          <a
+            href={LINKS.spotify}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 items-center border border-plate/30 px-5 text-meta font-semibold text-plate transition-colors hover:border-plate hover:bg-plate hover:text-night"
+          >
+            Listen on Spotify
+          </a>
         </motion.div>
-
-        {/* After the zoom: the full photo with a caption */}
-        {!reduce && (
-          <motion.div
-            className="gutter pointer-events-none absolute inset-x-0 bottom-0 grid gap-6 pb-10 md:grid-cols-12 md:items-end md:pb-14"
-            style={{ opacity: captionOpacity, y: captionY }}
-          >
-            <p className="type-cond text-[clamp(3.5rem,13vw,13rem)] text-plate md:col-span-8">
-              Nonquon,
-              <br />
-              Oshawa
-            </p>
-            <p className="max-w-[34ch] text-base leading-relaxed text-plate/80 md:col-span-4 md:justify-self-end md:text-lg">
-              Five years of turning loss into records. Every song carries the names of his day ones.
-            </p>
-          </motion.div>
-        )}
-      </div>
+      </motion.div>
     </section>
   );
 }

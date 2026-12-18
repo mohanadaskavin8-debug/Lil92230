@@ -48,8 +48,8 @@ The website focuses on:
 
 All copy, links, videos and records live in [`artifacts/lil9/src/content.ts`](artifacts/lil9/src/content.ts).
 
-* **New song:** change `LATEST` (YouTube video id, title, featured artist, year). The hero button, the "New single" section, the video list and the floating player all update from it.
-* **New release:** add an entry to `CHAPTERS` with its cover in `artifacts/lil9/src/assets/` and the colour the page should turn when it is on screen.
+* **New song:** change `LATEST` (YouTube video id, title, featured artist, year). The hero, the video section and the music list all update from it.
+* **New release:** add it to `RELEASES` (the music list). For a new year in the timeline, add an entry to `CHAPTERS` with its picture in `artifacts/lil9/src/assets/`.
 
 ## 💻 Running locally
 

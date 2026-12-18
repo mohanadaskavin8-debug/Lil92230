@@ -43,7 +43,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
               </Dialog.Overlay>
               <Dialog.Content asChild forceMount aria-describedby={undefined}>
                 <motion.div
-                  className="gutter fixed inset-0 z-[81] flex items-center justify-center py-6 outline-none"
+                  className="fixed inset-0 z-[81] flex items-center justify-center px-[var(--pad)] py-6 outline-none"
                   onClick={(e) => e.target === e.currentTarget && close()}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1, transition: { delay: 0.35, duration: 0.4 } }}
@@ -52,11 +52,11 @@ export function VideoProvider({ children }: { children: ReactNode }) {
                   <div className="w-full max-w-[min(72rem,calc((100svh-9rem)*16/9))]">
                     <div className="mb-4 flex items-end justify-between gap-6 text-plate md:mb-6">
                       <div className="min-w-0">
-                        <p className="type-ui text-sm text-brick">{video.note}</p>
-                        <Dialog.Title className="type-cond truncate text-[clamp(2rem,5vw,4.5rem)]">
+                        <p className="text-meta text-pale">{video.note}</p>
+                        <Dialog.Title className="display wd mt-1 truncate text-[clamp(1.75rem,4.4vw,4rem)] font-[780] [--wd:100]">
                           {video.title}
                           {video.feat && (
-                            <span className="text-brick"> feat. {video.feat}</span>
+                            <span className="text-pale"> feat. {video.feat}</span>
                           )}
                         </Dialog.Title>
                       </div>
@@ -65,12 +65,12 @@ export function VideoProvider({ children }: { children: ReactNode }) {
                           href={`https://www.youtube.com/watch?v=${video.id}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="type-ui hidden rounded-full border border-plate/25 px-4 py-2.5 text-sm transition-colors hover:bg-plate hover:text-black sm:inline-block"
+                          className="hidden h-11 items-center border border-plate/30 px-4 text-meta font-semibold transition-colors hover:border-plate hover:bg-plate hover:text-night sm:inline-flex"
                         >
                           Open on YouTube
                         </a>
                         <Dialog.Close
-                          className="grid size-11 place-items-center rounded-full bg-plate text-black transition-transform hover:rotate-90"
+                          className="grid size-11 place-items-center bg-plate text-night transition-colors hover:bg-white"
                           aria-label="Close video"
                         >
                           <X className="size-5" strokeWidth={2.5} />
@@ -78,7 +78,7 @@ export function VideoProvider({ children }: { children: ReactNode }) {
                       </div>
                     </div>
                     <motion.div
-                      className="aspect-video w-full overflow-hidden bg-[#0c0c0c]"
+                      className="aspect-video w-full overflow-hidden bg-panel"
                       initial={{ clipPath: 'inset(48% 0% 48% 0%)' }}
                       animate={{
                         clipPath: 'inset(0% 0% 0% 0%)',

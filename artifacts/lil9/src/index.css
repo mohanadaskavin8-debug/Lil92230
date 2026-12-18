@@ -7,76 +7,106 @@
 /*
   Lil 9 — design tokens
   ---------------------
-  night   #000000  photo surfaces, the hero, the memorial
-  plate   #EEF0F2  cool white of an Ontario plate: text on dark, the story page
-  signal  #FF3C00  the jersey red-orange from Rookie Of The Year; flood colour
-  brick   #8D8AA0  the lavender brick behind him in the hero photo; quiet text
-  Records carry their own colours (see content.ts).
+  One dark surface, cool greys taken from the brick wall and the silver
+  watches in his photos. Red-orange (the Rookie Of The Year jersey) is kept
+  for one meaning: something is new or playing. Everything else stays grey.
 
-  One family, Archivo, with its width axis doing the talking:
-  condensed black for headlines, expanded black for numbers, normal for reading.
+  One family, Archivo. Its width axis carries the motion: narrow and light
+  is quiet, wide and heavy is loud.
 */
 
 @theme inline {
-  --color-night: #000000;
+  --color-night: #060607;
+  --color-panel: #121316;
+  --color-line: #24262b;
+  --color-ash: #6c7078;
+  --color-pale: #a3a8af;
   --color-plate: #eef0f2;
   --color-signal: #ff3c00;
-  --color-brick: #8d8aa0;
 
   --color-background: var(--color-night);
   --color-foreground: var(--color-plate);
-  --color-border: rgb(238 240 242 / 0.16);
+  --color-border: var(--color-line);
 
   /* kept for the shadcn primitives that remain in components/ui */
-  --color-card: #000000;
+  --color-card: #121316;
   --color-card-foreground: #eef0f2;
-  --color-popover: #000000;
+  --color-popover: #121316;
   --color-popover-foreground: #eef0f2;
   --color-primary: #eef0f2;
-  --color-primary-foreground: #000000;
-  --color-secondary: #1a1a1a;
+  --color-primary-foreground: #060607;
+  --color-secondary: #24262b;
   --color-secondary-foreground: #eef0f2;
-  --color-muted: #1a1a1a;
-  --color-muted-foreground: #8d8aa0;
+  --color-muted: #24262b;
+  --color-muted-foreground: #a3a8af;
   --color-accent: #ff3c00;
-  --color-accent-foreground: #000000;
+  --color-accent-foreground: #060607;
   --color-destructive: #ff3c00;
-  --color-destructive-foreground: #000000;
-  --color-input: rgb(238 240 242 / 0.16);
-  --color-ring: #ff3c00;
+  --color-destructive-foreground: #060607;
+  --color-input: #24262b;
+  --color-ring: #eef0f2;
 
   --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Type scale: a perfect fourth from a 17px body */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.4;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-lead: 1.4rem;
+  --text-lead--line-height: 1.45;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
 
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 10px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+:root {
+  --pad: clamp(1.25rem, 3.2vw, 3rem);
 }
 
 @layer base {
+  * {
+    @apply border-line;
+  }
+
   html {
+    max-width: 100%;
+    overflow-x: clip;
+    background: var(--color-night);
     -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
+  }
+
+  html.is-locked,
+  html.is-locked body {
+    overflow: hidden;
   }
 
   body {
-    @apply bg-night text-plate font-sans antialiased;
-    font-stretch: 100%;
-    font-weight: 400;
+    @apply bg-night font-sans text-plate antialiased;
+    max-width: 100%;
     overflow-x: clip;
+    font-size: var(--text-body);
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: var(--color-signal);
-    color: #000;
+    background: var(--color-plate);
+    color: var(--color-night);
   }
 
   :focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 4px;
+    outline: 2px solid var(--color-plate);
+    outline-offset: 3px;
+  }
+
+  button {
+    cursor: pointer;
   }
 
   img {
@@ -84,39 +114,28 @@
   }
 }
 
-/* Headlines: condensed black, tight. */
-@utility type-cond {
-  font-stretch: 62%;
-  font-weight: 900;
-  line-height: 0.84;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
-}
+@layer components {
+  /* Width axis, set per element with --wd (62 to 125). */
+  .wd {
+    font-variation-settings: 'wdth' var(--wd, 100);
+  }
 
-/* Numbers and the wordmark: expanded black. */
-@utility type-wide {
-  font-stretch: 125%;
-  font-weight: 900;
-  line-height: 0.86;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
+  .display {
+    text-transform: uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.012em;
+  }
 
-/* Small UI text: medium weight, a touch condensed, sentence case. */
-@utility type-ui {
-  font-stretch: 88%;
-  font-weight: 560;
-  letter-spacing: 0.005em;
-}
+  .hover-widen {
+    transition:
+      font-variation-settings 0.6s var(--ease-out-quint),
+      font-weight 0.6s var(--ease-out-quint),
+      color 0.3s ease;
+  }
 
-/* Outlined numerals. Set --outline to change the stroke colour. */
-@utility text-outline {
-  -webkit-text-stroke: 0.016em var(--outline, #eef0f2);
-  color: transparent;
-}
-
-@utility gutter {
-  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* Lenis smooth scroll */
@@ -124,51 +143,92 @@ html.lenis,
 html.lenis body {
   height: auto;
 }
-.lenis:not(.lenis-autoToggle).lenis-stopped {
-  overflow: clip;
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
 }
 .lenis [data-lenis-prevent] {
   overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-night);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ash);
 }
 
 /* Film grain over everything; the photos are phone shots at night. */
 .grain {
   position: fixed;
   inset: -50%;
-  width: 200%;
-  height: 200%;
-  pointer-events: none;
   z-index: 60;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 260 260' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
   opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain 0.9s steps(6) infinite;
+  animation: grain 1.2s steps(6) infinite;
 }
 
 @keyframes grain {
   0% { transform: translate(0, 0); }
-  20% { transform: translate(-4%, 3%); }
-  40% { transform: translate(3%, -5%); }
-  60% { transform: translate(-6%, -2%); }
-  80% { transform: translate(5%, 4%); }
-  100% { transform: translate(-2%, 6%); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -4%); }
+  60% { transform: translate(-4%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
 }
 
-/* Equaliser bars in the floating player */
-@keyframes eq {
-  0%, 100% { transform: scaleY(0.3); }
-  50% { transform: scaleY(1); }
+/* The one red thing: a pulsing dot next to what's new. */
+.live-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-signal);
+  box-shadow: 0 0 0 0 rgb(255 60 0 / 0.6);
+  animation: live 1.6s ease-out infinite;
 }
-.eq-bar {
-  transform-origin: bottom;
-  animation: eq 0.9s var(--ease-in-out-quart) infinite;
+@keyframes live {
+  0% { box-shadow: 0 0 0 0 rgb(255 60 0 / 0.55); }
+  100% { box-shadow: 0 0 0 10px rgb(255 60 0 / 0); }
+}
+
+/* Underline that sweeps in under text links. */
+.sweep {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.5s var(--ease-out-quint);
+}
+.sweep:hover,
+.sweep:focus-visible {
+  background-size: 100% 1px;
+  background-position: 0% 100%;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .grain,
-  .eq-bar {
-    animation: none;
+  .live-dot {
+    animation: none !important;
   }
-  html {
-    scroll-behavior: auto;
+  .hover-widen {
+    transition: color 0.2s ease;
   }
 }
