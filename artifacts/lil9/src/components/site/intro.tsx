@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createSmoke, type Smoke } from '@/lib/smoke';
 import { createTimeline, EASE, type Timeline } from '@/lib/timeline';
-import { MARK_FONT, markStyle } from '@/lib/wordmark';
+import { MARK_FONT, MARK_NAVY, markStyle } from '@/lib/wordmark';
 
 export type IntroVariant = 'full' | 'short';
 
@@ -74,7 +74,9 @@ type Props = {
   variant: IntroVariant;
   /** The wall starts to lift: the page can begin its own entrance. */
   onReveal: () => void;
-  /** The wordmark has landed in the masthead. */
+  /** His name has landed in the masthead: the masthead takes over from here. */
+  onLand: () => void;
+  /** Nothing of the loader is left on screen. */
   onComplete: () => void;
 };
 
@@ -83,14 +85,15 @@ type Props = {
  * the page loads, from the middle out, until the screen is full: LIL 9 and
  * 2230 most of all, with FREE THE MEN, 22 OR THE 30, BLITZ, LONG LIVE JOJO and
  * LONG LIVE G30. They are set in rows that run edge to edge. Then the words
- * let go, the smoke draws together and gathers into LIL 9. His wordmark comes
- * on behind it, the smoke lifts off, and the wordmark rides up into the
- * masthead as the wall fades from the page.
+ * let go, the smoke draws together and gathers into LIL 9 in navy, and holds.
+ * The wall fades from the page and the smoke name rides up into the masthead,
+ * which carries on as the same navy smoke. Where the smoke can't be drawn his
+ * wordmark simply comes on in navy and rides up instead.
  */
-export function Intro({ variant, onReveal, onComplete }: Props) {
+export function Intro({ variant, onReveal, onLand, onComplete }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const cb = useRef({ onReveal, onComplete });
-  cb.current = { onReveal, onComplete };
+  const cb = useRef({ onReveal, onLand, onComplete });
+  cb.current = { onReveal, onLand, onComplete };
   const skipHint =
     typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches ? 'Click to skip' : 'Tap to skip';
 
@@ -122,6 +125,8 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
     let H = window.innerHeight;
     let signFs = 100;
     let mast = { left: 0, top: 0, fs: 0 };
+    /** The top left of the wordmark while it stands in the middle. */
+    let origin = { x: 0, y: 0 };
     let tl: Timeline | null = null;
     let revealAt = 0;
     /** How far the wordmark is on its way to the masthead, from 0 to 1. */
@@ -134,11 +139,17 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
       const x = lerp((W - w) / 2, mast.left, e);
       const y = lerp((H - h) / 2 - H * 0.035, mast.top, e);
       sign.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+      // The smoke carries his name the same way: the whole picture moves and
+      // shrinks so the letters in it land on the masthead's, letter for letter.
+      const k = (mast.fs || signFs) / signFs;
+      const tx = e * (mast.left - k * origin.x);
+      const ty = e * (mast.top - k * origin.y);
+      canvas.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${lerp(1, k, e).toFixed(5)})`;
     };
 
     // ---------- The smoke ----------
     /** What the smoke is doing. The loader and the timeline move these, and `frame` draws them. */
-    const fx = { shown: 0, words: 1, name: 0, calm: 0, heat: 0, out: 0 };
+    const fx = { shown: 0, words: 1, name: 0, calm: 0 };
     // The letters are drawn on `field` as plain shapes, for the smoke to be cut from.
     const cells = document.createElement('canvas');
     const sizes = document.createElement('canvas');
@@ -606,6 +617,8 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
       signFs = Math.min((target / sign.offsetWidth) * 100, H * 0.3);
       apply(0);
       readSign();
+      const at = sign.getBoundingClientRect();
+      origin = { x: at.left, y: at.top };
       // Once the wordmark is headed for the masthead, keep its landing place up to date.
       if (tl) readMast();
       apply(morph.e);
@@ -632,7 +645,7 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
     let drawRaf = 0;
     const frame = () => {
       if (!smoke || over || dead) return;
-      if (fx.out >= 1 || !smoke.alive()) {
+      if (!smoke.alive()) {
         over = true;
         canvas.style.display = 'none';
         return;
@@ -658,9 +671,9 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
         words: fx.words,
         name: fx.name,
         calm: fx.calm,
-        heat: fx.heat,
+        heat: 0,
         nameNavy: 1,
-        out: fx.out,
+        out: 0,
         unit,
         low,
         high,
@@ -725,38 +738,43 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
       const merge = quick ? 0.1 : 0.35;
       const go = quick ? 0.6 : 0.9;
       const gather = quick ? 0.7 : 1;
-      const lift = quick ? 0.6 : 0.75;
+      // How long his name holds in the middle once it has gathered.
+      const hold = quick ? 0.2 : 0.55;
       t.tween(merge, 0.3, 1, 0, EASE.none, (v) => corners.forEach((c) => show(c, v)));
-      // When the smoke starts to gather, when his wordmark comes on, and when the smoke starts to clear.
       const from = go * 0.35;
-      const on = smoke ? from + gather * 0.7 : 0;
-      const off = on + 0.25;
       if (smoke) {
         t.tween(merge, go, 1, 0, EASE.in2, (v) => (fx.words = v));
         t.tween(merge + from, gather, 0, 1, EASE.out2, (v) => (fx.name = v));
-        // Gathered, it steadies into the letters of his wordmark,
+        // Gathered, it steadies into the letters of his wordmark, and stays navy smoke.
         t.tween(merge + from + gather * 0.45, gather * 0.5, 0, 1, EASE.inOut1, (v) => (fx.calm = v));
-        // turns from navy to the wordmark's white as it comes on behind it,
-        t.tween(merge + on, 0.4, 0, 1, EASE.out1, (v) => (fx.heat = v));
-        // then thins and lifts off, and the wordmark is left standing.
-        t.tween(merge + off, lift, 0, 1, EASE.none, (v) => (fx.out = v));
+        t.tween(merge + from + gather * 0.6, 0.8, 0, 1, EASE.out2, (v) => (glow.style.opacity = String(v)));
+      } else {
+        // No smoke: the wordmark itself comes on, in the same navy.
+        t.tween(merge, 0.5, 0, 1, EASE.out2, (v) => show(sign, v));
+        t.tween(merge, 0.8, 0, 1, EASE.out2, (v) => (glow.style.opacity = String(v)));
       }
-      t.tween(merge + on, smoke ? 0.3 : 0.5, 0, 1, EASE.out2, (v) => show(sign, v));
-      t.tween(merge + on, 0.8, 0, 1, EASE.out2, (v) => (glow.style.opacity = String(v)));
 
-      // Once the smoke has thinned the wall fades off the page and the wordmark rides up into the masthead.
-      revealAt = merge + (smoke ? off + lift * 0.62 : on + (quick ? 0.36 : 0.5));
+      // Then the wall fades off the page and his name rides up into the masthead.
+      revealAt = merge + (smoke ? from + gather + hold : quick ? 0.36 : 0.5);
+      const ride = quick ? 0.95 : 1.1;
       t.call(revealAt, () => {
         el.style.pointerEvents = 'none';
         removeSkip();
         cb.current.onReveal();
       });
       t.tween(revealAt, quick ? 0.8 : 0.9, 1, 0, EASE.inOut2, (v) => (bg.style.opacity = String(v)));
-      t.tween(revealAt, quick ? 0.95 : 1.1, 0, 1, EASE.expoInOut, (v) => {
+      t.tween(revealAt, ride, 0, 1, EASE.expoInOut, (v) => {
         morph.e = v;
         apply(v);
       });
       t.tween(revealAt + 0.2, 0.5, 1, 0, EASE.none, (v) => show(grain, v));
+      // Landed: the masthead's own smoke comes on as this one goes.
+      const land = revealAt + ride;
+      t.call(land, () => cb.current.onLand());
+      t.tween(land, 0.5, 1, 0, EASE.inOut1, (v) => {
+        canvas.style.opacity = String(v);
+        sign.style.opacity = String(Math.min(Number(sign.style.opacity || 0), v));
+      });
       t.start();
 
       if (skipped) toReveal();
@@ -867,11 +885,11 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
       <canvas data-pen className="pointer-events-none invisible absolute left-0 top-0 h-0 w-0" />
       <span data-probe className="pointer-events-none invisible absolute left-0 top-0 whitespace-nowrap text-[100px] leading-none tracking-normal" />
 
-      {/* The wordmark. It ends exactly as the masthead, letter for letter. */}
+      {/* The wordmark: where his name's letters go. Only seen where there is no smoke; it ends exactly as the masthead. */}
       <div
         data-sign
-        className="display invisible absolute left-0 top-0 whitespace-nowrap pb-[0.04em] leading-[0.8] text-plate will-change-transform"
-        style={markStyle}
+        className="display invisible absolute left-0 top-0 whitespace-nowrap pb-[0.04em] leading-[0.8] will-change-transform"
+        style={{ ...markStyle, color: MARK_NAVY }}
       >
         {LETTERS.map((ch, i) => (
           <span key={i} className="inline-block">
@@ -880,8 +898,8 @@ export function Intro({ variant, onReveal, onComplete }: Props) {
         ))}
       </div>
 
-      {/* The smoke covers the screen, in front of the wordmark: it gathers into his name over it, then clears off it. */}
-      <canvas data-smoke className="pointer-events-none absolute inset-0 h-full w-full" />
+      {/* The smoke covers the screen. It gathers into his name, then carries it up into the masthead. */}
+      <canvas data-smoke className="pointer-events-none absolute inset-0 h-full w-full origin-top-left will-change-transform" />
 
       <div data-corner className="wd absolute bottom-5 left-[var(--pad)] text-[0.68rem] font-[560] uppercase tracking-[0.3em] text-ash [--wd:75]">
         {skipHint}

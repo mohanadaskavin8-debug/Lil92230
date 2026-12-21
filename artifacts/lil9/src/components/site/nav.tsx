@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { LINKS, SOCIALS } from '@/content';
 import { lockScroll } from '@/lib/scroll';
-import { markStyle } from '@/lib/wordmark';
+import { createSmokeMark, type SmokeMark } from '@/lib/smoke-mark';
+import { MARK_NAVY, markStyle } from '@/lib/wordmark';
 
 const SECTIONS = [
   { href: '#video', label: 'Video' },
@@ -21,47 +22,63 @@ type Props = {
   ready: boolean;
   /** The intro's wordmark has landed here: show this one in its place. */
   markReady?: boolean;
-  /** The intro's wordmark rides into this one, so it appears at once instead of rising. */
+  /** The intro's smoke rides into this one, so it takes over quickly instead of fading in. */
   handoff?: boolean;
 };
 
 /**
  * The wordmark starts as the hero's masthead and shrinks into the nav logo
  * as you scroll away from it. On wide screens it stops at a third of the
- * screen's height so it stays clear of his face.
+ * screen's height so it stays clear of his face. It is LIL 9 in navy smoke,
+ * as the intro leaves it, moving while it is the masthead; where that can't
+ * be drawn it is the same letters in plain navy.
  */
 export function Nav({ ready, markReady = ready, handoff = false }: Props) {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const mark = useRef<HTMLAnchorElement>(null);
+  const word = useRef<HTMLSpanElement>(null);
+  const smokeCanvas = useRef<HTMLCanvasElement>(null);
   const firstLink = useRef<HTMLAnchorElement>(null);
+  const [smoky, setSmoky] = useState(false);
+  // Whether the mark is on: its smoke only moves then, and only while it is the masthead.
+  const shown = useRef(markReady);
+  const syncSmoke = useRef<() => void>(() => {});
 
   useLayoutEffect(() => {
     const el = mark.current;
     const bar = header.current;
-    if (!el || !bar) return;
+    const letters = word.current;
+    const canvas = smokeCanvas.current;
+    if (!el || !bar || !letters || !canvas) return;
 
     let large = 200;
     let raf = 0;
     let lastY = window.scrollY;
     let hidden = false;
+    let p = 0;
+    const smoke: SmokeMark | null = createSmokeMark(el, canvas, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setSmoky(!!smoke);
+    syncSmoke.current = () => smoke?.live(shown.current && p < 0.98);
 
     const measure = () => {
       el.style.fontSize = '100px';
-      const w100 = el.scrollWidth;
+      const w100 = letters.getBoundingClientRect().width;
       const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pad')) || 24;
       const fit = ((window.innerWidth - pad * 2) / w100) * 100 * 0.995;
       const cap = window.innerWidth >= 768 ? window.innerHeight * 0.28 : Infinity;
       large = Math.max(SMALL, Math.min(fit, cap));
       update();
+      smoke?.layout(large);
     };
 
     const update = () => {
       raf = 0;
       const y = window.scrollY;
       const range = window.innerHeight * 0.6;
-      const p = Math.min(1, Math.max(0, y / range));
+      p = Math.min(1, Math.max(0, y / range));
+      syncSmoke.current();
       const e = 1 - Math.pow(1 - p, 3);
       const size = large + (SMALL - large) * e;
       const topLarge = window.innerWidth < 768 ? 64 : 76;
@@ -95,8 +112,15 @@ export function Nav({ ready, markReady = ready, handoff = false }: Props) {
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', measure);
+      syncSmoke.current = () => {};
+      smoke?.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    shown.current = markReady;
+    syncSmoke.current();
+  }, [markReady]);
 
   useEffect(() => {
     if (!open) return;
@@ -127,32 +151,26 @@ export function Nav({ ready, markReady = ready, handoff = false }: Props) {
           href="#top"
           aria-label="Lil 9, back to top"
           data-masthead
-          className="display pointer-events-auto absolute left-[var(--pad)] top-5 block overflow-hidden whitespace-nowrap pb-[0.04em] leading-[0.8] md:top-6"
-          style={{ fontSize: SMALL }}
+          className="display pointer-events-auto absolute left-[var(--pad)] top-5 block whitespace-nowrap pb-[0.04em] leading-[0.8] md:top-6"
+          style={{
+            fontSize: SMALL,
+            opacity: markReady ? 1 : 0,
+            transition: `opacity ${handoff ? 0.5 : 0.9}s ease-out`,
+          }}
         >
-          {handoff ? (
-            <span aria-hidden="true" style={{ opacity: markReady ? 1 : 0 }}>
-              {WORD.map((ch, i) => (
-                <span key={i} className="inline-block" style={markStyle}>
-                  {ch === ' ' ? '\u00a0' : ch}
-                </span>
-              ))}
-            </span>
-          ) : (
-            WORD.map((ch, i) => (
-              <motion.span
-                key={i}
-                aria-hidden="true"
-                className="inline-block"
-                style={markStyle}
-                initial={reduce ? false : { y: '105%' }}
-                animate={markReady ? { y: '0%' } : { y: '105%' }}
-                transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.05 + i * 0.045 }}
-              >
+          <canvas
+            ref={smokeCanvas}
+            aria-hidden="true"
+            className="pointer-events-none absolute"
+            style={{ display: smoky ? 'block' : 'none' }}
+          />
+          <span ref={word} aria-hidden="true" style={{ color: smoky ? 'transparent' : MARK_NAVY }}>
+            {WORD.map((ch, i) => (
+              <span key={i} data-letter className="inline-block" style={markStyle}>
                 {ch === ' ' ? '\u00a0' : ch}
-              </motion.span>
-            ))
-          )}
+              </span>
+            ))}
+          </span>
         </a>
 
         <div className="relative flex items-start justify-end px-[var(--pad)] pt-5 md:pt-6">

@@ -27,13 +27,12 @@ function introVariant(): IntroVariant | null {
   }
 }
 
-/** intro: the loader covers the page. reveal: it lifts and the page comes in. done: it is gone. */
+/** intro: the loader covers the page. reveal: it lifts and the page comes in. done: his name has landed in the masthead. */
 type Phase = 'intro' | 'reveal' | 'done';
 
 export default function Home() {
   const [variant] = useState(introVariant);
   const [phase, setPhase] = useState<Phase>(variant ? 'intro' : 'done');
-  // The loader stays a moment after it ends, so the masthead is on before it goes.
   const [mounted, setMounted] = useState(variant !== null);
   const ready = phase !== 'intro';
 
@@ -50,12 +49,6 @@ export default function Home() {
     lockScroll(true);
     return () => lockScroll(false);
   }, [variant]);
-
-  useEffect(() => {
-    if (phase !== 'done' || !mounted) return;
-    const t = window.setTimeout(() => setMounted(false), 150);
-    return () => window.clearTimeout(t);
-  }, [phase, mounted]);
 
   const reveal = () => {
     try {
@@ -75,7 +68,14 @@ export default function Home() {
       >
         Skip to the new video
       </a>
-      {variant && mounted && <Intro variant={variant} onReveal={reveal} onComplete={() => setPhase('done')} />}
+      {variant && mounted && (
+        <Intro
+          variant={variant}
+          onReveal={reveal}
+          onLand={() => setPhase('done')}
+          onComplete={() => setMounted(false)}
+        />
+      )}
       <div className="grain" aria-hidden="true" />
       <Nav ready={ready} markReady={phase === 'done'} handoff={variant !== null} />
       <main>
